@@ -14,7 +14,6 @@ use uuid::Uuid;
 use std::sync::Arc;
 use crate::user_info::UserInfo;
 use crate::ui::interaction::InteractionHandler;
-use crate::security::GestionnaireIdentite;
 
 use super::{APP_SERVICE_UUID, MAX_RAW_PAYLOAD_BYTES, USERNAME_OFFSET};
 
@@ -123,17 +122,11 @@ fn get_local_username(user: &UserInfo) -> String {
     user.username.clone()
 }
 
-fn build_advertisement_payload(user: &UserInfo,identite: &crate::security::GestionnaireIdentite,) -> ([u8; 4], u16, String, String) {
+fn build_advertisement_payload(user: &UserInfo) -> ([u8; 4], u16, String, String) {
     let (ip, port) = get_local_network_info(user);
     let username = get_local_username(user);
-    let truncated_username = truncate_username_for_payload(&username);
-    //security
-    let cle_pub = identite.obtenir_cle_verification_locale();
-    let empreinte = GestionnaireIdentite::creer_empreinte(&cle_pub);
-    let identifiant_court = GestionnaireIdentite::creer_identifiant_court(&empreinte);
-    let display_name = format!("{}_{}",truncated_username, identifiant_court);
-    
-    //security
+    let display_name = username.clone();
+
     let device_name_payload = encode_network_info_to_name(ip, port, &display_name);
     println!(
         "Encoded rendezvous payload (IP: {}.{}.{}.{}, Port: {}, Username: '{}') -> Name: '{}'",
@@ -159,10 +152,9 @@ async fn start_advertising(
 pub async fn advertise_rendezvous(user: &UserInfo, handler: Arc<dyn InteractionHandler>) -> Result<(), Box<dyn Error>> {
     let config = AdvertiseConfig::default();
     let service_uuid = Uuid::parse_str(APP_SERVICE_UUID)?;
-    let identite = crate::security::GestionnaireIdentite::nouveau();
 
     // 1. Prepare payload components from UserInfo
-    let (ip, port, username, device_name_payload) = build_advertisement_payload(user,&identite);
+    let (ip, port, username, device_name_payload) = build_advertisement_payload(user);
 
     // 2. Initialize BLE Peripheral & ++Service
     let mut peripheral = init_ble_peripheral(service_uuid).await?;

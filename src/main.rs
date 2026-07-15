@@ -4,20 +4,13 @@ mod use_cases;
 mod network;
 mod ui;
 mod user_info;
-//securite
-mod security;
-//securite
 
 use use_cases::AppUseCases;
 use cli::Cli;
 use clap::Parser;
 use std::error::Error;
 use user_info::UserInfo;
-//securite
-use crate::security::{SecureSession, GestionnaireIdentite};
-use tokio::sync::Mutex;
 use std::sync::Arc;
-//securite
 
 use network::file_transfer::PeerInfo;
 use network::tcp_client::TcpClient;
@@ -26,11 +19,6 @@ use std::collections::HashMap;
 use tokio::sync::RwLock;
 use ui::interaction::InteractionHandler;
 use ui::cli_handler::CliHandler;
-//securite
-lazy_static::lazy_static! {
-    pub static ref SECURE_SESSION: Arc<Mutex<Option<SecureSession>>> = Arc::new(Mutex::new(None));
-}
-//securite
 
 #[derive(Clone)]
 struct App {
@@ -53,51 +41,21 @@ impl App {
 /// Use cases dependency passed to the cli component to run it
 impl AppUseCases for App {
     async fn advertise(&self) -> Result<(), Box<dyn Error>> {
-        //securite
-        let session = SecureSession::new("cargodrop-advertiser".to_string()).await?;
-        let empreinte = GestionnaireIdentite::creer_empreinte(
-            session.identite.obtenir_cle_verification_locale().as_slice()
-        );
-        let identifiant_court = GestionnaireIdentite::creer_identifiant_court(&empreinte);
-        let user = UserInfo::load().await?;
-        let display_name = format!("{}_{}",user.username, identifiant_court);
-        println!("Appareil: {}", display_name);
-        *SECURE_SESSION.lock().await = Some(session);
-        //securite
         let user_guard = self.user_info.read().await;
         rendezvous::RendezvousManager::advertise_manage(&user_guard, self.handler.clone()).await
     }
 
     async fn discover(&self) -> Result<(), Box<dyn Error>> {
-        //securite
-        let session = SecureSession::new("cargodrop-discoverer".to_string()).await?;
-        *SECURE_SESSION.lock().await = Some(session);
-        //securite
         let peers_clone = self.peers.clone();
         let handler_clone = self.handler.clone();
-        
+
         rendezvous::RendezvousManager::discover_manage(peers_clone, handler_clone).await
     }
 
     async fn send(&self, ip: String, port: Option<u16>, file_path: String) -> Result<(), Box<dyn Error>> {
         let UserInfo { port: config_port, username, .. } = self.user_info.read().await.clone();
         let actual_port = port.unwrap_or(config_port);
-         //securite
-        let mut session = SECURE_SESSION.lock().await;
-        if session.is_none() {
-            *session = Some(SecureSession::new("cargodrop-sender".to_string()).await?);
-        }
-        
-        let session = session.as_mut().ok_or("Session non disponible")?;
-        
-        // Activation du chiffrement
-        let (_, cle_chiffrement_vec) = session.initier_handshake()?;
-        let mut cle_array = [0u8; 32];
-        cle_array.copy_from_slice(&cle_chiffrement_vec);
-        session.activer_chiffrement(&cle_array);
-        
-        println!(" Chiffrement activé avec: {}", hex::encode(&cle_array[..8]));
-         //securite
+
         let peer = PeerInfo {
             ip,
             port: actual_port,
@@ -110,35 +68,6 @@ impl AppUseCases for App {
 
     async fn receive(&self) -> Result<(), Box<dyn Error>> {
         let UserInfo { port: actual_port, username, .. } = self.user_info.read().await.clone();
-        //securite
-        // Vérifier et initialiser SANS garder le lock
-        let needs_init = {
-            let guard = SECURE_SESSION.lock().await;
-            guard.is_none()
-        }; 
-        
-        if needs_init {
-            let session = SecureSession::new("cargodrop-receiver".to_string()).await?;
-            let mut guard = SECURE_SESSION.lock().await;
-            *guard = Some(session);
-        } 
-        
-        // Initier le handshake
-        let cle_chiffrement = {
-            let guard = SECURE_SESSION.lock().await;
-            let session = guard.as_ref().ok_or("Session non disponible")?;
-            let (_, cle) = session.initier_handshake()?;
-            cle
-        }; 
-        
-        //  Activer le chiffrement
-        {
-            let mut guard = SECURE_SESSION.lock().await;
-            let session = guard.as_mut().ok_or("Session non disponible")?;
-            session.activer_chiffrement(&cle_chiffrement);
-            println!("🔐 Chiffrement activé avec: {}", hex::encode(&cle_chiffrement[..8]));
-        } 
-        //securite
         let server = TcpServer::new(actual_port, username, self.handler.clone());
         server.start()
     }
