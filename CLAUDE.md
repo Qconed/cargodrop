@@ -56,6 +56,6 @@ When adding tests: prefer a `#[cfg(test)]` module inside the relevant file (e.g.
 
 - The `interactive_send` flow in `main.rs` runs a 20 s discovery then loops on user selection. Any change to peer discovery cadence must not break this fixed-budget initial scan.
 - `tcp_server::confirm_transfer` reads from stdin; running multiple receivers on one TTY is unsupported.
-- `App` in `main.rs` is already flagged in `doc/architecture_report.md` as a "God object" growing too large — when adding more use cases, prefer extracting a `src/app.rs` module rather than further expanding `main.rs`.
-- `Peer` (rendezvous layer, has `[u8; 4]` IP) and `PeerInfo` (network layer, has `String` IP) are intentionally separate today; converting between them is hand-rolled. Don't unify them as part of unrelated refactors — see the open critique in `doc/architecture_report.md`.
+- `App` in `main.rs` is already flagged as a "God object" growing too large — when adding more use cases, prefer extracting a `src/app.rs` module rather than further expanding `main.rs`.
+- `Peer` (rendezvous layer, has `[u8; 4]` IP) and `PeerInfo` (network layer, has `String` IP) are intentionally separate today; converting between them is hand-rolled. Don't unify them as part of unrelated refactors.
 - The `received/` and `airdrop/` directories at the repo root are local artifacts (downloaded test files / a previous build target). They are not part of the source tree; they are gitignored or transient.

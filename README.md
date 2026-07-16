@@ -1,6 +1,6 @@
 # CargoDrop : P2P File Transfer in Rust
 
-![cargodrop](./doc/assets/cargodrop_ascii.png)
+![cargodrop](./assets/cargodrop_ascii.png)
 
 CargoDrop is a decentralized, peer-to-peer file transfer tool inspired by Apple's AirDrop. It allows you to discover nearby devices and securely send files over your local network using a combination of **Bluetooth Low Energy (BLE)** for discovery and **TCP** for high-speed data transfer.
 
@@ -71,7 +71,7 @@ cargo run -- send --ip 192.168.1.10 --port 5001 --file path/to/file
 
 *Fig: Example of the discovery output:*
 
-![discover output](./doc/assets/discover.png)
+![discover output](./assets/discover.png)
 
 ### 3. Utility Commands
 - `cargo run -- info`: View your local IP, username, and configured port.

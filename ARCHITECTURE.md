@@ -133,13 +133,11 @@ Two pieces of state cross module boundaries:
 ### Persistence
 
 - User config: `~/.cargodrop/config.json` (JSON: `{username, port}`). Read at startup, rewritten on every `set-name` / `set-port`.
-- Security keys: **not persisted**. Each `SecureSession::new` generates a fresh in-memory ED25519 keypair. This is a deliberate scope choice — see the open critique in `doc/architecture_report.md`.
+- Security keys: **not persisted**. Each `SecureSession::new` generates a fresh in-memory ED25519 keypair. This is a deliberate scope choice.
 
 ---
 
 ## Known architectural debts
-
-These are tracked in `doc/architecture_report.md` and worth repeating so they are visible at the root:
 
 1. **`App` is a God object** — `main.rs` already holds state, formatting, orchestration, and security wiring. Move it to `src/app.rs` before adding more use cases.
 2. **`Peer` vs `PeerInfo` duplication** — the rendezvous layer and the network layer have ~90 %-identical types with different IP representations (`[u8; 4]` vs `String`). Unify behind a single `Peer` type once the GUI introduces a third consumer.
@@ -149,9 +147,3 @@ These are tracked in `doc/architecture_report.md` and worth repeating so they ar
 
 ---
 
-## Further reading
-
-- `README.md` — user-facing overview, install, usage.
-- `doc/RAPPORT_ARCHITECTURE.md` (French) — narrative architecture report using a "team roles" metaphor.
-- `doc/architecture_report.md` (English) — the original architecture report with the architectural critique section this doc distills.
-- `doc/testing_ble.md` — how to test the BLE rendezvous with a phone scanner.
